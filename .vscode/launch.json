@@ -1,0 +1,27 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "STFlutter (Android Emulator)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define=API_BASE_URL=http://10.0.2.2:5000/api/v1",
+        "--dart-define=ALLOW_INSECURE_DEV_HTTP=true",
+        "--dart-define=STRICT_DEVICE_INTEGRITY=false"
+      ]
+    },
+    {
+      "name": "STFlutter (HP Android USB / ADB Reverse)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define=API_BASE_URL=http://127.0.0.1:5000/api/v1",
+        "--dart-define=ALLOW_INSECURE_DEV_HTTP=true",
+        "--dart-define=STRICT_DEVICE_INTEGRITY=false"
+      ]
+    }
+  ]
+}
