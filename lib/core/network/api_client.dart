@@ -20,8 +20,13 @@ final Provider<DeviceIntegrityService> deviceIntegrityProvider = Provider<Device
   (Ref ref) => const DeviceIntegrityService(),
 );
 
-final StateProvider<SessionExpiredCallback?> sessionExpiredCallbackProvider =
-    StateProvider<SessionExpiredCallback?>((Ref ref) => null);
+class SessionExpiryHub {
+  SessionExpiredCallback? onSessionExpired;
+}
+
+final Provider<SessionExpiryHub> sessionExpiryHubProvider = Provider<SessionExpiryHub>(
+  (Ref ref) => SessionExpiryHub(),
+);
 
 final Provider<Dio> _refreshDioProvider = Provider<Dio>((Ref ref) {
   final BaseOptions options = BaseOptions(
@@ -44,7 +49,7 @@ final Provider<AuthInterceptor> authInterceptorProvider = Provider<AuthIntercept
     storage: storage,
     refreshDio: refreshDio,
     onSessionExpired: () async {
-      final SessionExpiredCallback? cb = ref.read(sessionExpiredCallbackProvider);
+      final SessionExpiredCallback? cb = ref.read(sessionExpiryHubProvider).onSessionExpired;
       if (cb != null) {
         await cb();
       }

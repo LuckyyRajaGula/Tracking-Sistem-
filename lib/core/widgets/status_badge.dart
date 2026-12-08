@@ -12,33 +12,49 @@ class StatusBadge extends StatelessWidget {
 
   factory StatusBadge.fromStatus(String status) {
     final String upper = status.trim().toUpperCase();
-    if (upper.contains('APPROVED') ||
+    if (upper.contains('APPROVED') && upper != 'SPV_APPROVED' ||
         upper.contains('DONE') ||
         upper.contains('COMPLETED') ||
         upper.contains('DELIVERED') ||
-        upper.contains('VALID') ||
+        upper == 'VALID' ||
+        upper == 'LIKELY_VALID' ||
+        upper == 'VISITED' ||
+        upper == 'REGISTERED_ACTIVE' ||
+        upper == 'ACCEPTED' ||
+        upper == 'AVAILABLE' ||
+        upper == 'PUBLISHED' ||
         upper == 'ACTIVE' ||
         upper == 'RELEASED') {
       return StatusBadge(label: status, tone: BadgeTone.success);
     }
-    if (upper.contains('REJECT') ||
+    if (upper.contains('REJECT') && !upper.contains('PARTIAL_REJECT') ||
         upper.contains('CANCEL') ||
         upper.contains('CLOSED') ||
         upper.contains('FAILED') ||
-        upper.contains('ANOMALY')) {
+        upper.contains('ANOMALY') ||
+        upper == 'BROKEN' ||
+        upper == 'SKIPPED' ||
+        upper == 'OVERDUE') {
       return StatusBadge(label: status, tone: BadgeTone.error);
     }
     if (upper.contains('PENDING') ||
         upper.contains('DRAFT') ||
         upper.contains('PARTIAL') ||
         upper.contains('WAIT') ||
-        upper.contains('LOCKED')) {
+        upper.contains('LOCKED') ||
+        upper == 'SUBMITTED' ||
+        upper == 'SPV_APPROVED' ||
+        upper == 'IN_SERVICE' ||
+        upper == 'OPEN' ||
+        upper == 'INCOMPLETE' ||
+        upper == 'WARNING') {
       return StatusBadge(label: status, tone: BadgeTone.warning);
     }
     if (upper.contains('IN_TRANSIT') ||
         upper.contains('IN_PROGRESS') ||
         upper.contains('READY') ||
-        upper.contains('FINAL')) {
+        upper.contains('FINAL') ||
+        upper == 'SCHEDULED') {
       return StatusBadge(label: status, tone: BadgeTone.primary);
     }
     return StatusBadge(label: status, tone: BadgeTone.neutral);

@@ -66,7 +66,13 @@ final NotifierProvider<AuthController, AuthState> authControllerProvider =
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
-    ref.read(sessionExpiredCallbackProvider.notifier).state = handleSessionExpired;
+    final SessionExpiryHub hub = ref.read(sessionExpiryHubProvider);
+    hub.onSessionExpired = handleSessionExpired;
+    ref.onDispose(() {
+      if (hub.onSessionExpired == handleSessionExpired) {
+        hub.onSessionExpired = null;
+      }
+    });
     Future<void>.microtask(restoreSession);
     return const AuthState.initial();
   }

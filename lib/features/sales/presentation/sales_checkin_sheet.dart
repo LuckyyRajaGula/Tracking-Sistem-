@@ -1,5 +1,5 @@
-﻿import 'package:material_ui/material_ui.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+﻿import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import '../../../core/network/api_client.dart';
 import '../../../core/security/camera_evidence_service.dart';
 import '../../../core/security/input_validators.dart';
@@ -31,8 +31,12 @@ class SalesCheckInSheet extends ConsumerStatefulWidget {
 class _SalesCheckInSheetState extends ConsumerState<SalesCheckInSheet> {
   final TextEditingController _notesController = TextEditingController();
   final TextEditingController _earlyReasonController = TextEditingController();
+  final TextEditingController _refController = TextEditingController();
+  final TextEditingController _promiseDateController = TextEditingController();
   final CameraEvidenceService _cameraService = CameraEvidenceService();
 
+  String _purpose = 'ORDER';
+  String _outcomeResult = 'DISCUSSED';
   VerifiedPosition? _position;
   String? _photoDataUri;
   bool _capturingGps = false;
@@ -43,6 +47,8 @@ class _SalesCheckInSheetState extends ConsumerState<SalesCheckInSheet> {
   void dispose() {
     _notesController.dispose();
     _earlyReasonController.dispose();
+    _refController.dispose();
+    _promiseDateController.dispose();
     super.dispose();
   }
 
@@ -98,6 +104,15 @@ class _SalesCheckInSheetState extends ConsumerState<SalesCheckInSheet> {
       final SalesRepository repo = ref.read(salesRepositoryProvider);
       final String cleanNotes = InputValidators.sanitizeText(_notesController.text);
       if (widget.isCheckOut) {
+        final String promiseDate = _promiseDateController.text.trim();
+        final String refText = InputValidators.sanitizeText(_refController.text, maxLength: 120);
+        final Map<String, Object?> visitOutcome = <String, Object?>{
+          'purpose': _purpose,
+          'result': _outcomeResult,
+          if (refText.isNotEmpty) 'reference': refText,
+          if (promiseDate.isNotEmpty) 'promiseDate': promiseDate,
+          if (cleanNotes.isNotEmpty) 'note': cleanNotes,
+        };
         await repo.checkOut(
           pjpStopId: widget.pjpStopId,
           latitude: _position!.latitude,
@@ -107,6 +122,7 @@ class _SalesCheckInSheetState extends ConsumerState<SalesCheckInSheet> {
           photoDataUri: _photoDataUri,
           notes: cleanNotes,
           earlyReason: InputValidators.sanitizeText(_earlyReasonController.text, maxLength: 1000),
+          visitOutcome: visitOutcome,
         );
       } else {
         await repo.checkIn(
@@ -208,13 +224,61 @@ class _SalesCheckInSheetState extends ConsumerState<SalesCheckInSheet> {
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Text(
-                  'GPS Terverifikasi (Non-Mock): ${_position!.latitude.toStringAsFixed(5)}, ${_position!.longitude.toStringAsFixed(5)} (Â±${_position!.accuracyMeters.round()} m)'
-                  '${distanceMeters != null ? ' â€¢ Jarak: ${distanceMeters.round()} m' : ''}',
+                  'GPS Terverifikasi (Non-Mock): ${_position!.latitude.toStringAsFixed(5)}, ${_position!.longitude.toStringAsFixed(5)} (±${_position!.accuracyMeters.round()} m)'
+                  '${distanceMeters != null ? ' • Jarak: ${distanceMeters.round()} m' : ''}',
                   style: const TextStyle(fontSize: 12, color: AppTheme.success),
                 ),
               ),
             ],
             const SizedBox(height: 12),
+            if (widget.isCheckOut) ...<Widget>[
+              DropdownButtonFormField<String>(
+                initialValue: _purpose,
+                decoration: const InputDecoration(labelText: 'Tujuan Kunjungan'),
+                items: const <DropdownMenuItem<String>>[
+                  DropdownMenuItem<String>(value: 'ORDER', child: Text('Pengambilan Order')),
+                  DropdownMenuItem<String>(value: 'COLLECTION', child: Text('Penagihan / Piutang')),
+                  DropdownMenuItem<String>(value: 'BOTH', child: Text('Order & Penagihan')),
+                  DropdownMenuItem<String>(value: 'OTHER', child: Text('Tindak Lanjut / Lainnya')),
+                ],
+                onChanged: (String? v) {
+                  if (v != null) setState(() => _purpose = v);
+                },
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: _outcomeResult,
+                decoration: const InputDecoration(labelText: 'Hasil Kunjungan'),
+                items: const <DropdownMenuItem<String>>[
+                  DropdownMenuItem<String>(value: 'DISCUSSED', child: Text('Dibahas / Penawaran')),
+                  DropdownMenuItem<String>(value: 'PROMISED', child: Text('Janji Bayar / Order')),
+                  DropdownMenuItem<String>(value: 'REPORTED_PAID', child: Text('Sudah Dibayar')),
+                  DropdownMenuItem<String>(value: 'UNAVAILABLE', child: Text('PIC Tidak Tersedia')),
+                  DropdownMenuItem<String>(value: 'DISPUTED', child: Text('Ada Selisih / Kendala')),
+                ],
+                onChanged: (String? v) {
+                  if (v != null) setState(() => _outcomeResult = v);
+                },
+              ),
+              const SizedBox(height: 10),
+              if (_outcomeResult == 'PROMISED') ...<Widget>[
+                TextField(
+                  controller: _promiseDateController,
+                  decoration: const InputDecoration(
+                    labelText: 'Tanggal Janji (YYYY-MM-DD, Opsional)',
+                    hintText: '2026-12-10',
+                  ),
+                ),
+                const SizedBox(height: 10),
+              ],
+              TextField(
+                controller: _refController,
+                decoration: const InputDecoration(
+                  labelText: 'Referensi Faktur / Order (Opsional)',
+                ),
+              ),
+              const SizedBox(height: 10),
+            ],
             TextField(
               controller: _notesController,
               maxLines: 2,
@@ -229,7 +293,7 @@ class _SalesCheckInSheetState extends ConsumerState<SalesCheckInSheet> {
                 controller: _earlyReasonController,
                 maxLength: 300,
                 decoration: const InputDecoration(
-                  labelText: 'Alasan Check-Out Lebih Awal (Jika kurang dari durasi minimal)',
+                  labelText: 'Alasan Check-Out Lebih Awal (Jika < durasi minimal)',
                 ),
               ),
             ],
